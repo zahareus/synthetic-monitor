@@ -42,7 +42,7 @@ jobs:
       # One broken site must not hide the state of the other three.
       fail-fast: false
       matrix:
-        target: [ledap, soker, formalista, svitlo]
+        target: [ledap, soker, formalista]  # svitlo на паузі з 08.12 (капча обленерго), повернути разом із сервісом
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
