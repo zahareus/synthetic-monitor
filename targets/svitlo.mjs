@@ -1,26 +1,24 @@
-// svitlo — Cloudflare Worker + n8n K6E2o0xZK6TEjaqY («Світло — громади», every 20 min).
-// Dead-man switch: 07.12.2026 the n8n schedule silently stopped firing for 14h. No error
-// execution (success runs aren't saved), so the n8n schedule watchdog saw nothing.
-// The snapshot's generated_at is the only heartbeat that proves a run actually completed.
+// svitlo — Cloudflare Worker + n8n xAWdzW7LMq8cjEoV («Світло — черги», every 20 min).
+// Since 14.12.2026 the service reads the hours of the 12 oblenergo queues from alerts.energy
+// and writes one snapshot (slug `queues`) for all hromady. Success runs aren't saved in n8n,
+// so the snapshot's generated_at is the only heartbeat that proves a run actually completed.
 const API = 'https://svitlo.mimedia-telegram-bot.workers.dev';
-// Run takes ~11-13 min, cadence 20 min; a run aborted by the guard skips some hromady,
-// and the queue starts with the stalest one, so 90 min = several missed runs, not one slow one.
-// ponytail: one fixed window for all; per-hromada windows only if one is legitimately slower.
-const MAX_AGE_MIN = 90;
-const SLUGS = ['snovsk', 'mena', 'koryukivka', 'nsiverskyi'];
+// Cadence 20 min, a run takes seconds; the snapshot is not rewritten when the source fails
+// (rate limit, a page missing), so 60 min = three missed runs in a row.
+const MAX_AGE_MIN = 60;
 
 export default {
     label: 'Світло',
     baseUrl: API,
-    checks: SLUGS.map((slug) => ({
-        name: `Snapshot fresh (${slug})`,
+    checks: [{
+        name: 'Snapshot fresh (queues)',
         type: 'json',
-        url: `${API}/api/svitlo/${slug}`,
+        url: `${API}/api/svitlo/queues`,
         must: (d) => {
             const t = Date.parse(d && d.generated_at);
             if (!t) return `no generated_at in snapshot`;
             const age = Math.round((Date.now() - t) / 60000);
-            return age > MAX_AGE_MIN ? `last n8n run ${age} min ago (n8n K6E2o0xZK6TEjaqY not running)` : null;
+            return age > MAX_AGE_MIN ? `last good run ${age} min ago (n8n xAWdzW7LMq8cjEoV or alerts.energy)` : null;
         }
-    }))
+    }]
 };
